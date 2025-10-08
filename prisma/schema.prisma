@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model school_settings {
+  id             Int      @id @default(autoincrement())
+  logo_url       String?  @db.VarChar(255)
+  nama_sekolah   String
+  alamat         String
+  telepon        String?  @db.VarChar(20)
+  email          String?
+  website        String?
+  kepala_sekolah String?
+  npsn           String   @unique @db.VarChar(50)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+}
+
+model users {
+  id                Int       @id @default(autoincrement())
+  name              String
+  email             String    @unique
+  email_verified_at DateTime?
+  password          String    @db.VarChar(255)
+  role              Role
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  dudi              dudi?
+  guru              guru?
+  siswa             siswa?
+}
+
+model siswa {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  nama       String
+  nis        String?  @unique @db.VarChar(50)
+  kelas      String?  @db.VarChar(50)
+  jurusan    String?  @db.VarChar(100)
+  alamat     String?
+  telepon    String?  @db.VarChar(20)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  magang     magang[]
+  user       users    @relation(fields: [user_id], references: [id])
+}
+
+model guru {
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @unique
+  nip        String?  @unique @db.VarChar(50)
+  nama       String
+  alamat     String?
+  telepon    String?  @db.VarChar(20)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       users    @relation(fields: [user_id], references: [id])
+  magang     magang[]
+}
+
+model dudi {
+  id                 Int        @id @default(autoincrement())
+  user_id            Int?       @unique
+  guru_pembimbing    Int?
+  nama_perusahaan    String
+  alamat             String?
+  telepon            String?    @db.VarChar(20)
+  email              String?
+  penanggung_jawab   String?    @db.VarChar(225)
+  status             StatusDudi
+  created_at         DateTime   @default(now())
+  updated_at         DateTime   @updatedAt
+  kategori           String?
+  kouta              Int?       @db.SmallInt
+  tentang_perusahaan String?
+  user               users?     @relation(fields: [user_id], references: [id])
+  magang             magang[]
+}
+
+model kategori {
+  id   Int    @id @default(autoincrement())
+  nama String
+}
+
+model magang {
+  id              Int          @id @default(autoincrement())
+  siswa_id        Int
+  dudi_id         Int
+  guru_id         Int?
+  status          StatusMagang
+  nilai_akhir     Decimal?     @db.Decimal(5, 2)
+  tanggal_mulai   DateTime
+  tanggal_selesai DateTime
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+  logbooks        logbook[]
+  dudi            dudi         @relation(fields: [dudi_id], references: [id])
+  guru            guru?        @relation(fields: [guru_id], references: [id])
+  siswa           siswa        @relation(fields: [siswa_id], references: [id])
+
+  @@index([dudi_id], map: "magang_dudi_id_fkey")
+  @@index([guru_id], map: "magang_guru_id_fkey")
+  @@index([siswa_id], map: "magang_siswa_id_fkey")
+}
+
+model logbook {
+  id                Int              @id @default(autoincrement())
+  magang_id         Int
+  tanggal           DateTime
+  kegiatan          String
+  kendala           String?
+  file              String?          @db.VarChar(255)
+  status_verifikasi StatusVerifikasi
+  catatan_guru      String?
+  catatan_dudi      String?
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+  magang            magang           @relation(fields: [magang_id], references: [id])
+
+  @@index([magang_id], map: "logbook_magang_id_fkey")
+}
+
+model jurusan {
+  id      Int    @id @default(autoincrement())
+  jurusan String @db.VarChar(100)
+}
+
+enum Role {
+  admin
+  siswa
+  guru
+  dudi
+}
+
+enum StatusDudi {
+  aktif
+  nonaktif
+  pending
+}
+
+enum StatusMagang {
+  pending
+  diterima
+  ditolak
+  berlangsung
+  selesai
+  dibatalkan
+}
+
+enum StatusVerifikasi {
+  pending
+  disetujui
+  ditolak
+}
